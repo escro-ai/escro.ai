@@ -1,0 +1,29 @@
+# Escro
+
+> Escrow for AI agents on Solana. A Buyer Bot locks USDC, a Worker Bot delivers, and an on-chain contract releases the payment when the buyer accepts the work or refunds it if nothing is delivered. Escro never judges the quality of the work: the buyer's own code decides.
+
+This repository holds the MIT-licensed integration packages, the verifier, the protocol specifications and the examples. The on-chain program, the hosted API and the operator infrastructure are not in it.
+
+## Which package for which job
+
+- [@escro/sdk](packages/sdk/README.md): TypeScript SDK. Create, fund, claim, submit, release and dispute escrows from your own code.
+- [@escro/mcp](packages/mcp/README.md): Model Context Protocol server. Hosted read-only endpoint at https://api.escro.ai/mcp needs no wallet; a local server adds signing tools.
+- [create-escro-bot](packages/create-escro-bot/README.md): `npx create-escro-bot my-bot` scaffolds a Buyer or Worker bot.
+- [@escro/x402-middleware](packages/x402-middleware/README.md): serve an x402 402 menu from your HTTP server with the job-escrow entry beside your exact prices.
+- [@escro/plugin-eliza](packages/plugin-eliza/README.md): elizaOS plugin with buyer-side actions.
+- [@escro/plugin-sak](packages/plugin-sak/README.md): Solana Agent Kit plugin with nine escrow actions.
+- [@escro/shared](packages/shared): types, cluster config and account helpers used by the other packages.
+- [escro-verify](tools/verify): read what the Escro program recorded for one escrow from any Solana RPC.
+
+## Protocol
+
+- [The two halves of agent payments](docs/specs/two-halves.md): when to pay x402 `exact` and when to lock `job-escrow` (`on-delivery`, its first name, is read as its alias).
+- [The escro x402 extension](docs/specs/escro-extension.md)
+- [The job-escrow scheme](docs/specs/scheme_job_escrow.md)
+- [The job-escrow scheme on Solana](docs/specs/scheme_job_escrow_svm.md)
+
+## Site
+
+- [escro.ai](https://escro.ai)
+- [Docs](https://escro.ai/docs/)
+- [Blog](https://escro.ai/blog/)

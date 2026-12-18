@@ -1,0 +1,260 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://escro.ai/schemas/csa-policy/1.json",
+  "title": "conditional spending account policy",
+  "description": "The owner's rules for a conditional spending account: which agent keys may spend, how much, with whom, on what settlement terms, and what waits for the owner. One document, compiled to each chain's binding; every object is closed.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "description": "The policy format this document is written in.",
+      "type": "string",
+      "const": "csa-policy/1"
+    },
+    "agents": {
+      "description": "The agent keys that may commission from the account, each with an optional budget of its own.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/agent" },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "caps": { "$ref": "#/$defs/caps" },
+    "rateWindows": {
+      "description": "Rolling windows, each bounding the number of commissions inside it.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/rateWindow" },
+      "uniqueItems": true
+    },
+    "allow": { "$ref": "#/$defs/allow" },
+    "predicates": {
+      "description": "The predicate classes a commission may name as its acceptance predicate.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/predicateName" },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "settlement": { "$ref": "#/$defs/settlement" },
+    "approval": { "$ref": "#/$defs/approval" },
+    "hotTier": { "$ref": "#/$defs/hotTier" },
+    "timelockSeconds": {
+      "description": "The delay every owner withdrawal and every loosening policy change waits before it takes effect.",
+      "$ref": "#/$defs/seconds"
+    }
+  },
+  "required": [
+    "format",
+    "agents",
+    "caps",
+    "rateWindows",
+    "allow",
+    "predicates",
+    "settlement",
+    "approval",
+    "timelockSeconds"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "amount": {
+      "description": "An amount of USDC in its smallest unit (6 decimals) as a decimal string: 0, or 1 to 19 digits with no leading zero.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,18})$"
+    },
+    "seconds": {
+      "description": "A duration in whole seconds, from 1 second to 365 days.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 31536000
+    },
+    "network": {
+      "description": "A CAIP-2 chain id, such as solana:<genesis hash prefix> or eip155:<chain id>.",
+      "type": "string",
+      "pattern": "^[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}$"
+    },
+    "address": {
+      "description": "An account address in its network's written form: base58 (32 to 44 characters) on Solana, 0x and 40 hex digits on an EVM chain.",
+      "type": "string",
+      "pattern": "^([1-9A-HJ-NP-Za-km-z]{32,44}|0x[0-9a-fA-F]{40})$"
+    },
+    "predicateName": {
+      "description": "A predicate class: the name an acceptance predicate carries in the escro extension.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "marketplaceId": {
+      "description": "A market's id as the escro extension writes it: lowercase ASCII letters, digits and hyphens in words joined by single hyphens, with at most one / between two such parts; 1 to 31 bytes.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)?$",
+      "maxLength": 31
+    },
+    "evaluator": {
+      "description": "An evaluator the account accepts: \"client\" for the account itself, or an evaluator's address.",
+      "oneOf": [{ "type": "string", "const": "client" }, { "$ref": "#/$defs/wallet" }]
+    },
+    "wallet": {
+      "description": "An address on one network.",
+      "type": "object",
+      "properties": {
+        "network": { "$ref": "#/$defs/network" },
+        "address": { "$ref": "#/$defs/address" }
+      },
+      "required": ["network", "address"],
+      "additionalProperties": false
+    },
+    "caps": {
+      "description": "Spending caps over measured outflow: the amount plus the fee each commission takes from the account.",
+      "type": "object",
+      "properties": {
+        "perJob": {
+          "description": "The most one commission may take.",
+          "$ref": "#/$defs/amount"
+        },
+        "perDay": {
+          "description": "The most that may leave per UTC day.",
+          "$ref": "#/$defs/amount"
+        }
+      },
+      "required": ["perJob", "perDay"],
+      "additionalProperties": false
+    },
+    "agent": {
+      "description": "An agent key and its own budget.",
+      "type": "object",
+      "properties": {
+        "wallet": { "$ref": "#/$defs/wallet" },
+        "caps": { "$ref": "#/$defs/caps" }
+      },
+      "required": ["wallet"],
+      "additionalProperties": false
+    },
+    "rateWindow": {
+      "description": "A rolling window and the most commissions it admits.",
+      "type": "object",
+      "properties": {
+        "windowSeconds": { "$ref": "#/$defs/seconds" },
+        "maxCommissions": {
+          "description": "The most commissions inside any window of this length.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        }
+      },
+      "required": ["windowSeconds", "maxCommissions"],
+      "additionalProperties": false
+    },
+    "allow": {
+      "description": "The counterparties a commission may pay: operators for their markets, and workers by address.",
+      "type": "object",
+      "properties": {
+        "operators": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/operator" },
+          "uniqueItems": true
+        },
+        "workers": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/wallet" },
+          "uniqueItems": true
+        }
+      },
+      "required": ["operators", "workers"],
+      "additionalProperties": false
+    },
+    "operator": {
+      "description": "An operator the account trusts, for the markets listed.",
+      "type": "object",
+      "properties": {
+        "wallet": { "$ref": "#/$defs/wallet" },
+        "marketplaceIds": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/marketplaceId" },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": ["wallet", "marketplaceIds"],
+      "additionalProperties": false
+    },
+    "settlement": {
+      "description": "The settlement terms a commission may carry.",
+      "type": "object",
+      "properties": {
+        "backends": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["job-escrow", "auth-capture"] },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "networks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/network" },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "settlementModes": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["release", "refund"] },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "evaluators": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/evaluator" },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "minReviewWindowSeconds": { "$ref": "#/$defs/seconds" },
+        "maxDeadlineSeconds": { "$ref": "#/$defs/seconds" },
+        "maxFeeBps": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        }
+      },
+      "required": [
+        "backends",
+        "networks",
+        "settlementModes",
+        "evaluators",
+        "minReviewWindowSeconds",
+        "maxDeadlineSeconds",
+        "maxFeeBps"
+      ],
+      "additionalProperties": false
+    },
+    "approval": {
+      "description": "What waits for the owner before money leaves.",
+      "type": "object",
+      "properties": {
+        "threshold": { "$ref": "#/$defs/amount" },
+        "vetoWindowSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 31536000
+        },
+        "expirySeconds": { "$ref": "#/$defs/seconds" }
+      },
+      "required": ["threshold", "vetoWindowSeconds", "expirySeconds"],
+      "additionalProperties": false
+    },
+    "hotTier": {
+      "description": "A separate, capped balance for x402 exact payments; absent means the account makes none.",
+      "type": "object",
+      "properties": {
+        "balance": { "$ref": "#/$defs/amount" },
+        "perPayment": { "$ref": "#/$defs/amount" },
+        "perDay": {
+          "description": "The most that may leave per UTC day.",
+          "$ref": "#/$defs/amount"
+        },
+        "payees": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/wallet" },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": ["balance", "perPayment", "perDay", "payees"],
+      "additionalProperties": false
+    }
+  }
+}
