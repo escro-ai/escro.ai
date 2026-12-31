@@ -127,6 +127,36 @@ Until storage is set up, a devnet Worker claims no job: it prints one line namin
 missing setting and exits. A mainnet Worker's `escro.config.ts` does not load without
 `storage.endpoint` (and `storage.publicBase` on `s3-presigned`).
 
+## Check a mainnet Buyer's USDC
+
+Start on devnet. For a Buyer already scaffolded with `--network mainnet`,
+`--confirm-mainnet` and `--spend-cap`, set `ESCRO_RPC_URL` to a trusted HTTPS
+mainnet RPC in `.env`. Use only the Buyer's public wallet address. Never pass a
+keypair, a seed phrase or the contents of a wallet file.
+
+```bash
+npm run check-funding -- PUBLIC_BUYER_ADDRESS
+```
+
+This checks the RPC's genesis and reads the Buyer's associated USDC token
+account. A missing, frozen or unverified account stops the check. The comparison
+covers `job.priceUsdc` only. Allow extra USDC for the escrow fee and SOL for
+network fees. The SDK still checks the full deposit and open escrows against the
+cap at hire time. This command never loads the keypair, hires or signs.
+
+If short, you can deposit native Solana USDC directly. Append `--bitpont` to
+print optional swap and bridge links only on a confirmed shortfall. No wallet
+address, amount or job data goes into the links. Bitpont can earn fees. The
+optional routes cover SOL or USDT swaps on Solana and native USDC bridges from
+Base, Arbitrum, Ethereum, Polygon, Optimism and Avalanche C-Chain to native
+Solana USDC. From BNB Smart Chain, use BNB or Binance Bridged USDC and keep
+BNB for gas. Binance Bridged USDC is a separate token with additional bridge
+risk. Do not select USDC.e. These links do not certify live route
+availability: review a fresh executable quote, minimum received, total fees,
+source gas and the receiving network in a separate wallet you control. Transfer
+the USDC to the Buyer yourself and repeat the check. Direct funding remains an
+option; the command never initiates or retries a payment.
+
 ## Buyer review
 
 The Buyer is the judge: Escro never reads a delivery. With `review.expectedSha256` unset,

@@ -100,6 +100,9 @@ function renderPackageJson(options: ResolvedOptions): string {
       // A buyer's `dev` and `start` never create an escrow: `hire` raises the configured job once.
       ...(options.template === "buyer" && {
         hire: "tsc && node --env-file=.env dist/src/hire-once.js",
+        ...(options.network === "mainnet" && {
+          "check-funding": "tsc && node --env-file=.env dist/src/check-funding.js",
+        }),
       }),
       build: "tsc",
       typecheck: "tsc --noEmit",
